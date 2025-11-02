@@ -20,6 +20,10 @@ Route::middleware('auth')->group(function () {
 
 Route::get('/admin/logout', [AdminController::class, 'adminLogout'])->name('admin.logout');
 
-Route::get('/admin/login', [AdminController::class, 'adminLogin'])->name('admin.login');
+Route::post('/admin/login', [AdminController::class, 'adminLogin'])->name('admin.login');
+
+Route::get('/admin/login/verification', [AdminController::class, 'showVerificationForm'])->name('custom.verify.form');
+//admin.login.verify
+Route::post('/admin/login/verification', [AdminController::class, 'verifyLogin'])->name('admin.login.verify');
 
 require __DIR__.'/auth.php';

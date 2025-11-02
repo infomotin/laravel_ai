@@ -35,4 +35,30 @@ class AdminController extends Controller
 
        return redirect()->back()->withErrors(['email' => 'Invalid credentials.'])->withInput();
     }
+
+    //showVerificationForm
+    public function showVerificationForm(){
+        return view('auth.custom_verify');
+    }
+    //verifyLogin
+    public function verifyLogin(Request $request){
+        $request->validate([
+            'verification_code' => 'required|digits:6',
+        ]);
+
+        $verificationCode = session('verification_code');
+        $userId = session('user_id');
+
+        if ($request->input('verification_code') == $verificationCode) {
+            $user = User::find($userId);
+            Auth::login($user);
+            // Clear verification data from session
+            $request->session()->forget(['verification_code', 'user_id']);
+            // Redirect to intended page or dashboard
+            return redirect()->intended('/dashboard');
+            // return redirect()->route('dashboard')->with('success', 'Verification successful. You are now logged in.');
+        } else {
+            return redirect()->back()->withErrors(['verification_code' => 'Invalid verification code.'])->withInput();
+        }
+    }
 }
