@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Hash;
 
 class AdminController extends Controller
 {
@@ -59,6 +60,54 @@ class AdminController extends Controller
             // return redirect()->route('dashboard')->with('success', 'Verification successful. You are now logged in.');
         } else {
             return redirect()->back()->withErrors(['verification_code' => 'Invalid verification code.'])->withInput();
+        }
+    }
+    //adminProfile
+    public function adminProfile(){
+        $user = Auth::user();
+        return view('admin.admin_profile', compact('user'));
+    }
+    //adminProfileUpdate
+    public function adminProfileUpdate(Request $request){
+        $userId = $request->input('id');
+        $user = User::find($userId);
+        //if file has profile_picture
+        if($request->hasFile('profile_picture')){
+            $file = $request->file('profile_picture');
+            @unlink(public_path('upload/admin_images/'.$user->profile_picture));
+            $filename = date('YmdHi').$file->getClientOriginalName();
+            $file->move(public_path('upload/admin_images'), $filename);
+            $user->profile_picture = $filename;
+        }
+
+
+        $user->first_name = $request->input('first_name');
+        $user->last_name = $request->input('last_name');
+        $user->email = $request->input('email');
+        $user->phone = $request->input('phone');
+        $user->address = $request->input('address');
+        $user->city = $request->input('city');
+        $user->state = $request->input('state');
+        $user->country = $request->input('country');
+        $user->zip_code = $request->input('zip_code');
+        $user->save();
+        return redirect()->route('admin.profile')->with('success', 'Profile updated successfully.');
+    }
+    //adminChangePassword
+    public function adminChangePassword(Request $request){
+        // dd('here');
+        $request->validate([
+            'old_password' => 'required',
+            'new_password' => 'required|min:6|confirmed',
+        ]);
+
+        $user = Auth::user();
+        if (Hash::check($request->input('old_password'), $user->password)) {
+            $user->password = Hash::make($request->input('new_password'));
+            $user->save();
+            return redirect()->route('admin.profile')->with('success', 'Password changed successfully.');
+        } else {
+            return redirect()->back()->withErrors(['old_password' => 'Old password does not match.'])->withInput();
         }
     }
 }
